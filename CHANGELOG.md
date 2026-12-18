@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.2.0 (unreleased)
+## 2.2.0 (2026-12-18)
 
 No breaking change: public signatures and observable results are unchanged.
 
