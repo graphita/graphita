@@ -586,22 +586,22 @@ class WalkFindingAlgorithm
      * O(n) scan for the first/last element of the sorted order without sorting
      * or mutating. Ties go to the later walk for "longest" and the earlier one
      * for "shortest", matching a stable sort.
+     *
+     * Only called with a non-empty result set. The scan starts from the first
+     * walk and also compares it with itself: that yields 0, which keeps it as
+     * the best, so no special first-iteration branch is needed.
      */
     private function scanExtreme(bool $longest): Walk
     {
-        $best = null;
+        /** @var Walk $best */
+        $best = reset($this->results);
         foreach ($this->results as $walk) {
-            if ($best === null) {
-                $best = $walk;
-                continue;
-            }
             $comparison = $this->compareWalks($walk, $best);
             if ($longest ? $comparison >= 0 : $comparison < 0) {
                 $best = $walk;
             }
         }
 
-        /** @var Walk $best callers only pass a non-empty candidate set */
         return $best;
     }
 
@@ -641,42 +641,43 @@ class WalkFindingAlgorithm
     }
 
     /**
-     * @param array<int> $candidateKeys keys of $results tied on the extreme total, in current order
+     * Starts from the first candidate; comparing it with itself yields 0 and keeps it.
+     *
+     * @param list<int> $candidateKeys keys of $results tied on the extreme total, in current order (never empty: max()/min() come from the same totals)
      */
     private function pickExtreme(array $candidateKeys, bool $longest): Walk
     {
-        $best = null;
+        $best = $this->results[$candidateKeys[0]];
         foreach ($candidateKeys as $key) {
             $walk = $this->results[$key];
-            if ($best === null) {
-                $best = $walk;
-                continue;
-            }
             $comparison = $this->compareWalks($walk, $best);
             if ($longest ? $comparison >= 0 : $comparison < 0) {
                 $best = $walk;
             }
         }
 
-        /** @var Walk $best callers only pass a non-empty candidate set */
         return $best;
     }
 
     /**
      * Fallback when totals cannot be ranked with max()/min(): one pass using
      * compareWalks() for everything but strict weight differences.
+     *
+     * Starts from the first walk; comparing it with itself is a tie that keeps it.
      */
     private function captureExtremesByFullScan(): void
     {
-        $longest = $shortest = null;
-        $longestWeight = $shortestWeight = 0.0;
+        $first = reset($this->results);
+        if ($first === false) {
+            $this->invalidateResultCaches();
+
+            return;
+        }
+
+        $longest = $shortest = $first;
+        $longestWeight = $shortestWeight = $first->getTotalWeight();
         foreach ($this->results as $walk) {
             $weight = $walk->getTotalWeight();
-            if ($longest === null) {
-                $longest = $shortest = $walk;
-                $longestWeight = $shortestWeight = $weight;
-                continue;
-            }
             // "!($a < $b)" rather than "$a >= $b": a NaN weight counts as a tie and goes to compareWalks()
             if ($weight > $longestWeight || (!($weight < $longestWeight) && $this->compareWalks($walk, $longest) >= 0)) {
                 $longest = $walk;
@@ -689,7 +690,7 @@ class WalkFindingAlgorithm
         }
         $this->cachedLongest = $longest;
         $this->cachedShortest = $shortest;
-        $this->extremesValid = $longest !== null;
+        $this->extremesValid = true;
     }
 
     /**
