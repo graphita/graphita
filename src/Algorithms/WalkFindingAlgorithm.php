@@ -643,7 +643,7 @@ class WalkFindingAlgorithm
     /**
      * Starts from the first candidate; comparing it with itself yields 0 and keeps it.
      *
-     * @param list<int> $candidateKeys keys of $results tied on the extreme total, in current order (never empty: max()/min() come from the same totals)
+     * @param array<int, int> $candidateKeys keys of $results tied on the extreme total, in current order (never empty: max()/min() come from the same totals)
      */
     private function pickExtreme(array $candidateKeys, bool $longest): Walk
     {
