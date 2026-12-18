@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.2 (2026-12-18)
 
 No behaviour, signature or serialization change.
 
