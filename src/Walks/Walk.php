@@ -4,9 +4,11 @@ namespace Graphita\Graphita\Walks;
 
 use Exception;
 use Graphita\Graphita\Graph;
+use Graphita\Graphita\Support\SerializationSupport;
 use Graphita\Graphita\Traits\AttributesHandlerTrait;
 use InvalidArgumentException;
 use LogicException;
+use OutOfBoundsException;
 
 class Walk
 {
@@ -28,6 +30,11 @@ class Walk
 
     private float $totalWeight = 0.0;
 
+    /**
+     * Lazily cached implode('-', $vertexIds); null when not computed / invalidated.
+     */
+    private ?string $vertexPath = null;
+
     const REPEAT_VERTICES = true;
 
     const REPEAT_EDGES = true;
@@ -46,6 +53,118 @@ class Walk
     {
         $this->graph = $graph;
         $this->setAttributes($attributes);
+    }
+
+    /**
+     * Compact serialization: short keys, and the derived vertex-path cache is
+     * left out (it is rebuilt lazily). State added by subclasses is kept under
+     * 'x' (mangled key => value).
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        $data = [
+            'g' => $this->graph,
+            'v' => $this->vertexIds,
+            'e' => $this->edgeIds,
+            's' => $this->started,
+            'f' => $this->finished,
+            'w' => $this->totalWeight,
+            'a' => $this->attributes,
+        ];
+
+        $extra = SerializationSupport::extraState($this, self::class);
+        if ($extra !== []) {
+            $data['x'] = $extra;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Accepts both the compact format and the legacy (< 2.2.0) property array,
+     * whose keys are mangled ("\0Class\0name" private, "\0*\0name" protected).
+     *
+     * @param array<string, mixed> $data
+     * @return void
+     */
+    public function __unserialize(array $data): void
+    {
+        $prefix = "\0" . self::class . "\0";
+
+        if (array_key_exists($prefix . 'graph', $data)) {
+            $this->graph = $data[$prefix . 'graph'];
+            $this->vertexIds = $data[$prefix . 'vertexIds'] ?? [];
+            $this->edgeIds = $data[$prefix . 'edgeIds'] ?? [];
+            $this->started = $data[$prefix . 'started'] ?? false;
+            $this->finished = $data[$prefix . 'finished'] ?? false;
+            $this->totalWeight = (float) ($data[$prefix . 'totalWeight'] ?? 0.0);
+            $this->attributes = $data[$prefix . 'attributes'] ?? [];
+
+            $extra = SerializationSupport::foreignEntries($data, $prefix);
+        } else {
+            $this->graph = $data['g'];
+            $this->vertexIds = $data['v'];
+            $this->edgeIds = $data['e'];
+            $this->started = $data['s'];
+            $this->finished = $data['f'];
+            $this->totalWeight = $data['w'];
+            $this->attributes = $data['a'];
+            $extra = $data['x'] ?? [];
+        }
+
+        $this->vertexPath = null;
+        SerializationSupport::restoreExtraState($this, $extra);
+
+        // __wakeup is skipped by PHP once __unserialize exists; keep it working for subclasses
+        if (method_exists($this, '__wakeup')) {
+            $this->__wakeup();
+        }
+    }
+
+    /**
+     * Plain-array snapshot used by WalkFindingAlgorithm's packed serialization.
+     *
+     * @internal
+     * @param string $separator joins the vertex ids and the edge ids
+     * @return array{0: string, 1: string, 2: float, 3: array, 4: bool, 5: bool}
+     */
+    public function exportPacked(string $separator): array
+    {
+        return [
+            implode($separator, $this->vertexIds),
+            implode($separator, $this->edgeIds),
+            $this->totalWeight,
+            $this->attributes,
+            $this->started,
+            $this->finished,
+        ];
+    }
+
+    /**
+     * Restore state on an instance created without its constructor
+     * (counterpart of exportPacked()).
+     *
+     * @internal
+     * @param Graph $graph
+     * @param array<string> $vertexIds
+     * @param array<string> $edgeIds
+     * @param float $totalWeight
+     * @param array $attributes
+     * @param bool $started
+     * @param bool $finished
+     * @return void
+     */
+    public function restorePacked(Graph $graph, array $vertexIds, array $edgeIds, float $totalWeight, array $attributes, bool $started, bool $finished): void
+    {
+        $this->graph = $graph;
+        $this->vertexIds = $vertexIds;
+        $this->edgeIds = $edgeIds;
+        $this->totalWeight = $totalWeight;
+        $this->attributes = $attributes;
+        $this->started = $started;
+        $this->finished = $finished;
     }
 
     /**
@@ -189,6 +308,38 @@ class Walk
     }
 
     /**
+     * Set the total weight from a pre-read map of edge weights (edge id => weight).
+     * Sums in edge order starting from 0.0, bit-identical to calculateTotalWeight().
+     *
+     * @param array<string|int, float|int> $weights
+     * @return float the total that was stored, so callers need no second getTotalWeight() call
+     * @throws OutOfBoundsException when an edge of this walk is missing from the map
+     */
+    public function applyEdgeWeights(array $weights): float
+    {
+        $total = 0.0;
+        foreach ($this->edgeIds as $edgeId) {
+            if (!isset($weights[$edgeId])) {
+                throw new OutOfBoundsException("Edge [{$edgeId}] does not exist in the graph.");
+            }
+            $total += $weights[$edgeId];
+        }
+        $this->totalWeight = $total;
+
+        return $total;
+    }
+
+    /**
+     * Vertex IDs joined with '-' (cached until the vertices change).
+     *
+     * @return string
+     */
+    public function getVertexPath(): string
+    {
+        return $this->vertexPath ??= implode('-', $this->vertexIds);
+    }
+
+    /**
      * Get an array of all vertex IDs in the walk.
      *
      * @return array<string>
@@ -226,6 +377,49 @@ class Walk
     public function countEdges(): int
     {
         return count($this->edgeIds);
+    }
+
+    /**
+     * Initialize a finished walk from a path that is already known to be valid
+     * (used by the finding algorithms, which enforce the walk rules themselves).
+     * Total weight is accumulated exactly like addStep() does.
+     *
+     * @internal
+     * @param array<string> $vertexIds
+     * @param array<string> $edgeIds
+     * @return void
+     */
+    public function initializeFromTrustedPath(array $vertexIds, array $edgeIds): void
+    {
+        $total = 0.0;
+        foreach ($edgeIds as $edgeId) {
+            $total += $this->graph->getEdge($edgeId)->getWeight();
+        }
+
+        $this->vertexIds = $vertexIds;
+        $this->edgeIds = $edgeIds;
+        $this->started = true;
+        $this->finished = true;
+        $this->vertexPath = null;
+        $this->totalWeight = $total;
+    }
+
+    /**
+     * Replace id strings with the canonical instances from $canonical (id => id),
+     * so many walks share one string per id. Memory optimization only.
+     *
+     * @internal
+     * @param array<string|int, string> $canonical
+     * @return void
+     */
+    public function internIds(array $canonical): void
+    {
+        foreach ($this->vertexIds as $i => $id) {
+            $this->vertexIds[$i] = $canonical[$id] ?? $id;
+        }
+        foreach ($this->edgeIds as $i => $id) {
+            $this->edgeIds[$i] = $canonical[$id] ?? $id;
+        }
     }
 
     /**
@@ -305,6 +499,7 @@ class Walk
 
         if (!$this->isStarted()) {
             $this->vertexIds[] = $nextVertexId;
+            $this->vertexPath = null;
             $this->started = true;
             return true;
         }
@@ -346,6 +541,7 @@ class Walk
 
         $this->edgeIds[] = $throughEdgeId;
         $this->vertexIds[] = $nextVertexId;
+        $this->vertexPath = null;
 
         if ($throughEdgeId === null) {
             throw new InvalidArgumentException('You must provide a valid Edge ID to complete this step.');
