@@ -47,10 +47,17 @@ class WalkFindingAlgorithmExtremesTest extends TestCase
 
     private function legacySort(array $walks): array
     {
-        usort($walks, function (Walk $a, Walk $b) {
+        // Exact ties keep their current order, as PHP 8's stable usort() does.
+        // PHP 7.4's usort() is not stable, so the position is an explicit last key.
+        $position = [];
+        foreach ($walks as $i => $walk) {
+            $position[spl_object_id($walk)] = $i;
+        }
+        usort($walks, function (Walk $a, Walk $b) use ($position) {
             if ($a->getTotalWeight() == $b->getTotalWeight()) {
                 if ($a->countEdges() == $b->countEdges()) {
-                    return strcmp(implode('-', $a->getVertices()), implode('-', $b->getVertices()));
+                    return strcmp(implode('-', $a->getVertices()), implode('-', $b->getVertices()))
+                        ?: $position[spl_object_id($a)] <=> $position[spl_object_id($b)];
                 }
                 return $a->countEdges() <=> $b->countEdges();
             }

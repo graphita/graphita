@@ -49,10 +49,17 @@ class WalkFindingAlgorithmFastPathTest extends TestCase
     /** @param array<Walk> $walks */
     private function legacySort(array $walks): array
     {
-        usort($walks, function (Walk $w1, Walk $w2) {
+        // Exact ties keep their current order, as PHP 8's stable usort() does.
+        // PHP 7.4's usort() is not stable, so the position is an explicit last key.
+        $position = [];
+        foreach ($walks as $i => $walk) {
+            $position[spl_object_id($walk)] = $i;
+        }
+        usort($walks, function (Walk $w1, Walk $w2) use ($position) {
             if ($w1->getTotalWeight() == $w2->getTotalWeight()) {
                 if ($w1->countEdges() == $w2->countEdges()) {
-                    return strcmp(implode('-', $w1->getVertices()), implode('-', $w2->getVertices()));
+                    return strcmp(implode('-', $w1->getVertices()), implode('-', $w2->getVertices()))
+                        ?: $position[spl_object_id($w1)] <=> $position[spl_object_id($w2)];
                 }
                 return $w1->countEdges() <=> $w2->countEdges();
             }
