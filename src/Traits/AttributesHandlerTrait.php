@@ -5,12 +5,12 @@ namespace Graphita\Graphita\Traits;
 trait AttributesHandlerTrait
 {
     /**
-     * @var array
+     * @var array<string|int, mixed>
      */
     private array $attributes = array();
 
     /**
-     * @return array
+     * @return array<string|int, mixed>
      */
     public function getAttributes(): array
     {
@@ -18,8 +18,8 @@ trait AttributesHandlerTrait
     }
 
     /**
-     * @param $key
-     * @param $default
+     * @param string|int $key
+     * @param mixed $default
      * @return mixed|null
      */
     public function getAttribute($key, $default = null)
@@ -28,8 +28,8 @@ trait AttributesHandlerTrait
     }
 
     /**
-     * @param $key
-     * @param $value
+     * @param string|int $key
+     * @param mixed $value
      * @return self
      */
     public function setAttribute($key, $value): self
@@ -39,7 +39,7 @@ trait AttributesHandlerTrait
     }
 
     /**
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      * @return self
      */
     public function setAttributes(array $attributes): self
@@ -49,7 +49,7 @@ trait AttributesHandlerTrait
     }
 
     /**
-     * @param $key
+     * @param string|int $key
      * @return self
      */
     public function removeAttribute($key): self

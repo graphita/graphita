@@ -7,8 +7,11 @@ use Graphita\Graphita\Traits\AttributesHandlerTrait;
 class Vertex
 {
     private string $id;
+    /** @var array<string, string> edge ids keyed by themselves (set semantics) */
     private array $incomingEdgeIds = [];
+    /** @var array<string, string> edge ids keyed by themselves (set semantics) */
     private array $outgoingEdgeIds = [];
+    /** @var array<string, string> edge ids keyed by themselves (set semantics) */
     private array $undirectedEdgeIds = [];
 
     use AttributesHandlerTrait;
@@ -17,7 +20,7 @@ class Vertex
      * Construct a new Vertex.
      *
      * @param string $id
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      */
     public function __construct(string $id, array $attributes = [])
     {
@@ -84,7 +87,7 @@ class Vertex
     }
 
     /**
-     * Get all incoming edge IDs.
+     * Get all incoming edge IDs (directed edges ending here).
      *
      * @return array<string>
      */
@@ -94,7 +97,7 @@ class Vertex
     }
 
     /**
-     * Get all outgoing edge IDs.
+     * Get all outgoing edge IDs (directed edges starting here).
      *
      * @return array<string>
      */
@@ -114,7 +117,7 @@ class Vertex
     }
 
     /**
-     * Get all connected edge IDs.
+     * Get the IDs of every edge touching this vertex (incoming, outgoing and undirected).
      *
      * @return array<string>
      */

@@ -8,6 +8,7 @@ use Graphita\Graphita\Support\SerializationSupport;
 use Graphita\Graphita\Support\WalkResultsCodec;
 use Graphita\Graphita\Walks\Walk;
 use LogicException;
+use OutOfBoundsException;
 
 class WalkFindingAlgorithm
 {
@@ -74,6 +75,8 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Get the graph the walks are searched in.
+     *
      * @return Graph
      */
     public function getGraph(): Graph
@@ -82,6 +85,8 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Get the source vertex ids; the i-th source is paired with the i-th destination.
+     *
      * @return array<string>
      */
     public function getSources(): array
@@ -90,8 +95,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Append a source vertex.
+     *
      * @param string $sourceId
      * @return self
+     * @throws LogicException when the vertex is not in the graph
      */
     public function addSource(string $sourceId): self
     {
@@ -105,8 +113,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Replace all sources.
+     *
      * @param array<string> $sourceIds
      * @return self
+     * @throws LogicException when a vertex is not in the graph
      */
     public function setSources(array $sourceIds): self
     {
@@ -119,8 +130,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Replace all sources with a single one.
+     *
      * @param string $sourceId
      * @return self
+     * @throws LogicException when the vertex is not in the graph
      */
     public function setSource(string $sourceId): self
     {
@@ -128,6 +142,8 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Get the destination vertex ids; the i-th destination is paired with the i-th source.
+     *
      * @return array<string>
      */
     public function getDestinations(): array
@@ -136,8 +152,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Append a destination vertex.
+     *
      * @param string $destinationId
      * @return self
+     * @throws LogicException when the vertex is not in the graph
      */
     public function addDestination(string $destinationId): self
     {
@@ -151,8 +170,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Replace all destinations.
+     *
      * @param array<string> $destinationIds
      * @return self
+     * @throws LogicException when a vertex is not in the graph
      */
     public function setDestinations(array $destinationIds): self
     {
@@ -165,8 +187,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Replace all destinations with a single one.
+     *
      * @param string $destinationId
      * @return self
+     * @throws LogicException when the vertex is not in the graph
      */
     public function setDestination(string $destinationId): self
     {
@@ -174,6 +199,8 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Get the exact number of edges every walk must have (null = no exact length).
+     *
      * @return int|null
      */
     public function getSteps(): ?int
@@ -182,8 +209,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Require walks of exactly $steps edges; null removes the restriction.
+     *
      * @param int|null $steps
      * @return self
+     * @throws LogicException when $steps is below 1
      */
     public function setSteps(?int $steps = null): self
     {
@@ -196,6 +226,8 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Get the minimum number of edges per walk (the declared ?int is kept for BC; it is never null).
+     *
      * @return int|null
      */
     public function getMinSteps(): ?int
@@ -204,8 +236,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Set the minimum number of edges per walk.
+     *
      * @param int $minSteps
      * @return self
+     * @throws LogicException when below 1 or above the max steps
      */
     public function setMinSteps(int $minSteps): self
     {
@@ -221,6 +256,8 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Get the maximum number of edges per walk (null = unlimited).
+     *
      * @return int|null
      */
     public function getMaxSteps(): ?int
@@ -229,8 +266,11 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Set the maximum number of edges per walk.
+     *
      * @param int $maxSteps
      * @return self
+     * @throws LogicException when below 1 or below the min steps
      */
     public function setMaxSteps(int $maxSteps): self
     {
@@ -246,6 +286,8 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Get all found walks, sorted by weight, edge count and vertex path.
+     *
      * @return array<Walk>
      */
     public function getResults(): array
@@ -269,17 +311,19 @@ class WalkFindingAlgorithm
      */
     public function getResultsWithTotalWeightAbove(float $threshold): array
     {
-        $out = [];
+        $heavierWalks = [];
         foreach ($this->results as $walk) {
             if ($walk->getTotalWeight() > $threshold) {
-                $out[] = $walk;
+                $heavierWalks[] = $walk;
             }
         }
 
-        return $out;
+        return $heavierWalks;
     }
 
     /**
+     * Count the found walks (does not trigger the deferred sort).
+     *
      * @return int
      */
     public function countResults(): int
@@ -288,8 +332,12 @@ class WalkFindingAlgorithm
     }
 
     /**
+     * Find every walk from each source to its paired destination within the step limits.
+     *
      * @return self
-     * @throws LogicException|Exception
+     * @throws LogicException when sources/destinations are missing or unpaired, or the
+     *                        source/destination pair contradicts the walk type
+     * @throws Exception
      */
     public function calculate(): self
     {
@@ -375,13 +423,13 @@ class WalkFindingAlgorithm
      * longest/shortest walk are captured meanwhile so they stay available.
      *
      * @return void
-     * @throws \OutOfBoundsException when a walk uses an edge that is no longer in the graph
+     * @throws OutOfBoundsException when a walk uses an edge that is no longer in the graph
      */
     public function calculateTotalWeight(): void
     {
         $weights = [];
-        foreach ($this->graph->getEdges() as $id => $edge) {
-            $weights[$id] = $edge->getWeight();
+        foreach ($this->graph->getEdges() as $edgeId => $edge) {
+            $weights[$edgeId] = $edge->getWeight();
         }
 
         $totals = [];
@@ -451,10 +499,10 @@ class WalkFindingAlgorithm
         if ($this->results !== []) {
             $ranks = $this->pathRanks ?? $this->buildPathRanks();
             $weights = [];
-            $index = [];
-            foreach ($this->results as $i => $walk) {
+            $originalKeys = [];
+            foreach ($this->results as $key => $walk) {
                 $weights[] = $walk->getTotalWeight();
-                $index[] = $i;
+                $originalKeys[] = $key;
             }
 
             $results = array_values($this->results);
@@ -462,7 +510,7 @@ class WalkFindingAlgorithm
             array_multisort(
                 $weights, SORT_NUMERIC, SORT_ASC,
                 $ranks, SORT_NUMERIC, SORT_ASC,
-                $index, SORT_NUMERIC, SORT_ASC,
+                $originalKeys, SORT_NUMERIC, SORT_ASC, // last key: keeps ties stable
                 $results
             );
             $this->results = $results;
@@ -487,23 +535,25 @@ class WalkFindingAlgorithm
     {
         $counts = [];
         $paths = [];
-        $index = [];
+        $originalPositions = [];
         foreach ($this->results as $walk) {
             $counts[] = $walk->countEdges();
             $paths[] = $walk->getVertexPath();
-            $index[] = count($index);
+            $originalPositions[] = count($originalPositions);
         }
 
-        array_multisort($counts, SORT_NUMERIC, SORT_ASC, $paths, SORT_STRING, SORT_ASC, $index);
+        // sorts $originalPositions along with the two key columns
+        array_multisort($counts, SORT_NUMERIC, SORT_ASC, $paths, SORT_STRING, SORT_ASC, $originalPositions);
 
         $ranks = [];
         $rank = 0;
         $previousCount = $previousPath = null;
-        foreach ($index as $position => $original) {
-            if ($counts[$position] !== $previousCount || $paths[$position] !== $previousPath) {
+        foreach ($originalPositions as $sortedPosition => $original) {
+            // walks equal on (edge count, path) share a rank
+            if ($counts[$sortedPosition] !== $previousCount || $paths[$sortedPosition] !== $previousPath) {
                 $rank++;
-                $previousCount = $counts[$position];
-                $previousPath = $paths[$position];
+                $previousCount = $counts[$sortedPosition];
+                $previousPath = $paths[$sortedPosition];
             }
             $ranks[$original] = $rank;
         }
@@ -515,38 +565,39 @@ class WalkFindingAlgorithm
     /**
      * Same ordering as sortResults(): weight, then edge count, then vertex path.
      */
-    private function compareWalks(Walk $a, Walk $b): int
+    private function compareWalks(Walk $first, Walk $second): int
     {
-        $wa = $a->getTotalWeight();
-        $wb = $b->getTotalWeight();
-        if ($wa == $wb) {
-            $ca = $a->countEdges();
-            $cb = $b->countEdges();
-            if ($ca == $cb) {
-                return strcmp($a->getVertexPath(), $b->getVertexPath());
+        $firstWeight = $first->getTotalWeight();
+        $secondWeight = $second->getTotalWeight();
+        if ($firstWeight == $secondWeight) {
+            $firstEdgeCount = $first->countEdges();
+            $secondEdgeCount = $second->countEdges();
+            if ($firstEdgeCount == $secondEdgeCount) {
+                return strcmp($first->getVertexPath(), $second->getVertexPath());
             }
 
-            return $ca <=> $cb;
+            return $firstEdgeCount <=> $secondEdgeCount;
         }
 
-        return $wa <=> $wb;
+        return $firstWeight <=> $secondWeight;
     }
 
     /**
      * O(n) scan for the first/last element of the sorted order without sorting
      * or mutating. Ties go to the later walk for "longest" and the earlier one
      * for "shortest", matching a stable sort.
+     *
+     * Only called with a non-empty result set. The scan starts from the first
+     * walk and also compares it with itself: that yields 0, which keeps it as
+     * the best, so no special first-iteration branch is needed.
      */
     private function scanExtreme(bool $longest): Walk
     {
-        $best = null;
+        /** @var Walk $best */
+        $best = reset($this->results);
         foreach ($this->results as $walk) {
-            if ($best === null) {
-                $best = $walk;
-                continue;
-            }
-            $c = $this->compareWalks($walk, $best);
-            if ($longest ? $c >= 0 : $c < 0) {
+            $comparison = $this->compareWalks($walk, $best);
+            if ($longest ? $comparison >= 0 : $comparison < 0) {
                 $best = $walk;
             }
         }
@@ -573,7 +624,7 @@ class WalkFindingAlgorithm
         }
 
         $sum = array_sum($totals);
-        if ($sum !== $sum) {
+        if (is_nan($sum)) {
             $this->captureExtremesByFullScan();
 
             return;
@@ -590,19 +641,17 @@ class WalkFindingAlgorithm
     }
 
     /**
-     * @param array<int> $candidateKeys keys of $results tied on the extreme total, in current order
+     * Starts from the first candidate; comparing it with itself yields 0 and keeps it.
+     *
+     * @param array<int, int> $candidateKeys keys of $results tied on the extreme total, in current order (never empty: max()/min() come from the same totals)
      */
     private function pickExtreme(array $candidateKeys, bool $longest): Walk
     {
-        $best = null;
+        $best = $this->results[$candidateKeys[0]];
         foreach ($candidateKeys as $key) {
             $walk = $this->results[$key];
-            if ($best === null) {
-                $best = $walk;
-                continue;
-            }
-            $c = $this->compareWalks($walk, $best);
-            if ($longest ? $c >= 0 : $c < 0) {
+            $comparison = $this->compareWalks($walk, $best);
+            if ($longest ? $comparison >= 0 : $comparison < 0) {
                 $best = $walk;
             }
         }
@@ -613,30 +662,35 @@ class WalkFindingAlgorithm
     /**
      * Fallback when totals cannot be ranked with max()/min(): one pass using
      * compareWalks() for everything but strict weight differences.
+     *
+     * Starts from the first walk; comparing it with itself is a tie that keeps it.
      */
     private function captureExtremesByFullScan(): void
     {
-        $longest = $shortest = null;
-        $lw = $sw = 0.0;
+        $first = reset($this->results);
+        if ($first === false) {
+            $this->invalidateResultCaches();
+
+            return;
+        }
+
+        $longest = $shortest = $first;
+        $longestWeight = $shortestWeight = $first->getTotalWeight();
         foreach ($this->results as $walk) {
-            $w = $walk->getTotalWeight();
-            if ($longest === null) {
-                $longest = $shortest = $walk;
-                $lw = $sw = $w;
-                continue;
-            }
-            if ($w > $lw || (!($w < $lw) && $this->compareWalks($walk, $longest) >= 0)) {
+            $weight = $walk->getTotalWeight();
+            // "!($a < $b)" rather than "$a >= $b": a NaN weight counts as a tie and goes to compareWalks()
+            if ($weight > $longestWeight || (!($weight < $longestWeight) && $this->compareWalks($walk, $longest) >= 0)) {
                 $longest = $walk;
-                $lw = $w;
+                $longestWeight = $weight;
             }
-            if ($w < $sw || (!($w > $sw) && $this->compareWalks($walk, $shortest) < 0)) {
+            if ($weight < $shortestWeight || (!($weight > $shortestWeight) && $this->compareWalks($walk, $shortest) < 0)) {
                 $shortest = $walk;
-                $sw = $w;
+                $shortestWeight = $weight;
             }
         }
         $this->cachedLongest = $longest;
         $this->cachedShortest = $shortest;
-        $this->extremesValid = $longest !== null;
+        $this->extremesValid = true;
     }
 
     /**
@@ -697,7 +751,7 @@ class WalkFindingAlgorithm
      * @param array<string, bool> $visitedVertices
      * @param array<string, bool> $visitedEdges
      * @param int $depth
-     * @param array $rules
+     * @param array{repeatVertices: bool, repeatEdges: bool, isLoop: bool} $rules
      * @param array<string, array<string, array<string>>> $adjacency
      * @return void
      * @throws Exception
@@ -721,7 +775,7 @@ class WalkFindingAlgorithm
             return;
         }
 
-        $minRequired = $this->steps ?? $this->minSteps ?? 1;
+        $minRequired = $this->steps ?? $this->minSteps;
 
         if ($depth >= $minRequired && $currentVertex === $targetVertex) {
             if ($this->steps === null || $depth === $this->steps) {
@@ -796,6 +850,7 @@ class WalkFindingAlgorithm
         }
 
         $class = static::TRAVERSE_TYPE;
+        /** @var Walk $walk */
         $walk = new $class($this->graph);
 
         // the DFS already enforces the repeat/loop rules, so skip the re-validation

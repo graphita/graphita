@@ -15,7 +15,7 @@ class DirectedEdge extends AbstractEdge
      * @param string $id
      * @param string $sourceId
      * @param string $destinationId
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      */
     public function __construct(string $id, string $sourceId, string $destinationId, array $attributes = [])
     {

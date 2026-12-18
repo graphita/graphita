@@ -99,9 +99,11 @@ final class SerializationSupport
             $end = strpos($key, "\0", 1);
             $scope = substr($key, 1, $end - 1);
             $name = substr($key, $end + 1);
+            /** @var class-string $bindScope same value as $scope, except for the '*' (protected) marker handled below */
+            $bindScope = $scope;
             $set = Closure::bind(function ($name, $value) {
                 $this->$name = $value;
-            }, $object, $scope === '*' ? get_class($object) : $scope);
+            }, $object, $scope === '*' ? get_class($object) : $bindScope);
             $set($name, $value);
         }
     }

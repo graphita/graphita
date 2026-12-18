@@ -47,7 +47,7 @@ class Walk
      * Construct a new Walk instance.
      *
      * @param Graph $graph
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      */
     public function __construct(Graph $graph, array $attributes = [])
     {
@@ -128,7 +128,7 @@ class Walk
      *
      * @internal
      * @param string $separator joins the vertex ids and the edge ids
-     * @return array{0: string, 1: string, 2: float, 3: array, 4: bool, 5: bool}
+     * @return array{0: string, 1: string, 2: float, 3: array<string|int, mixed>, 4: bool, 5: bool}
      */
     public function exportPacked(string $separator): array
     {
@@ -151,7 +151,7 @@ class Walk
      * @param array<string> $vertexIds
      * @param array<string> $edgeIds
      * @param float $totalWeight
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      * @param bool $started
      * @param bool $finished
      * @return void
@@ -278,7 +278,9 @@ class Walk
     public function getLastStep(): string
     {
         if ($this->isStarted()) {
-            return end($this->vertexIds);
+            /** @var string $lastVertexId a started walk always has at least one vertex */
+            $lastVertexId = end($this->vertexIds);
+            return $lastVertexId;
         }
 
         throw new Exception('Walk is not Started !');
@@ -295,7 +297,8 @@ class Walk
     }
 
     /**
-     * Calculate the total weight of the walk.
+     * Recompute the total weight by looking up every edge in the graph.
+     * Slower than applyEdgeWeights() for many walks, which reuses one weight map.
      *
      * @return void
      */
@@ -319,6 +322,7 @@ class Walk
     {
         $total = 0.0;
         foreach ($this->edgeIds as $edgeId) {
+            // isset() (not array_key_exists) is deliberate: it is faster and weights are never null
             if (!isset($weights[$edgeId])) {
                 throw new OutOfBoundsException("Edge [{$edgeId}] does not exist in the graph.");
             }
@@ -427,7 +431,7 @@ class Walk
      *
      * @param string $sourceVertexId
      * @return void
-     * @throws Exception
+     * @throws Exception when the walk already started, or the vertex is invalid
      */
     public function start(string $sourceVertexId): void
     {
@@ -480,8 +484,9 @@ class Walk
      *
      * @param string $nextVertexId
      * @param string|null $throughEdgeId
-     * @return bool|void
-     * @throws Exception|LogicException
+     * @return bool|void true for the first step (the start vertex), nothing afterwards
+     * @throws Exception when the step breaks a walk rule (finished walk, no edge, repeated vertex/edge, ambiguous edge)
+     * @throws LogicException when the vertex or edge is not in the walk's graph
      */
     public function addStep(string $nextVertexId, ?string $throughEdgeId = null)
     {
@@ -504,6 +509,7 @@ class Walk
             return true;
         }
 
+        /** @var string $prevVertexId a started walk always has at least one vertex */
         $prevVertexId = end($this->vertexIds);
 
         if (!$this->graph->hasOutgoingNeighbor($prevVertexId, $nextVertexId)) {
@@ -539,7 +545,8 @@ class Walk
             throw new Exception("You can't Repeat Edge!");
         }
 
-        $this->edgeIds[] = $throughEdgeId;
+        // array_key_first() yields int for numeric-string ids; kept as-is to preserve the strict in_array() semantics above.
+        $this->edgeIds[] = $throughEdgeId; // @phpstan-ignore assign.propertyType (null case is rejected right below)
         $this->vertexIds[] = $nextVertexId;
         $this->vertexPath = null;
 
@@ -547,6 +554,6 @@ class Walk
             throw new InvalidArgumentException('You must provide a valid Edge ID to complete this step.');
         }
 
-        $this->totalWeight += $this->graph->getEdge($throughEdgeId)->getWeight();
+        $this->totalWeight += $this->graph->getEdge((string) $throughEdgeId)->getWeight();
     }
 }

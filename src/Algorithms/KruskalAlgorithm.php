@@ -2,6 +2,7 @@
 
 namespace Graphita\Graphita\Algorithms;
 
+use Graphita\Graphita\DirectedEdge;
 use Graphita\Graphita\Graph;
 use LogicException;
 
@@ -96,11 +97,11 @@ class KruskalAlgorithm
                 continue; // Ignore self-loops safely
             }
 
-            $u = $endpoints[0];
-            $v = $endpoints[1];
+            $firstVertexId = $endpoints[0];
+            $secondVertexId = $endpoints[1];
 
-            $rootU = $this->findRoot($u, $parent);
-            $rootV = $this->findRoot($v, $parent);
+            $rootU = $this->findRoot($firstVertexId, $parent);
+            $rootV = $this->findRoot($secondVertexId, $parent);
 
             // If they don't share the same root, adding this edge won't create a cycle
             if ($rootU !== $rootV) {
@@ -124,6 +125,7 @@ class KruskalAlgorithm
 
             // Re-create the edge exactly as it was, but in the new Graph
             if (strpos($className, 'DirectedEdge') !== false) {
+                /** @var DirectedEdge $edge */
                 $newEdge = $mstGraph->createDirectedEdge($edge->getSourceId(), $edge->getDestinationId(), $edge->getAttributes());
             } else {
                 $newEdge = $mstGraph->createUndirectedEdge($endpoints[0], $endpoints[1], $edge->getAttributes());
@@ -139,18 +141,18 @@ class KruskalAlgorithm
     /**
      * Find the root of the set in which element `i` belongs (with path compression).
      *
-     * @param string $i
-     * @param array $parent
+     * @param string $vertexId
+     * @param array<string, string> $parent
      * @return string
      */
-    private function findRoot(string $i, array &$parent): string
+    private function findRoot(string $vertexId, array &$parent): string
     {
-        if ($parent[$i] === $i) {
-            return $i;
+        if ($parent[$vertexId] === $vertexId) {
+            return $vertexId;
         }
 
-        $parent[$i] = $this->findRoot($parent[$i], $parent);
-        return $parent[$i];
+        $parent[$vertexId] = $this->findRoot($parent[$vertexId], $parent);
+        return $parent[$vertexId];
     }
 
     /**
@@ -158,8 +160,8 @@ class KruskalAlgorithm
      *
      * @param string $rootU
      * @param string $rootV
-     * @param array $parent
-     * @param array $rank
+     * @param array<string, string> $parent
+     * @param array<string, int> $rank
      * @return void
      */
     private function unionSets(string $rootU, string $rootV, array &$parent, array &$rank): void

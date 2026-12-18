@@ -9,7 +9,9 @@ use OutOfBoundsException;
 
 class Graph
 {
+    /** @var array<string, Vertex> */
     private array $vertices = [];
+    /** @var array<string, AbstractEdge> */
     private array $edges = [];
     private int $edgeIdCounter = 0;
 
@@ -18,7 +20,7 @@ class Graph
     /**
      * Construct a new Graph.
      *
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      */
     public function __construct(array $attributes = [])
     {
@@ -26,9 +28,9 @@ class Graph
     }
 
     /**
-     * Get all vertices in the graph.
+     * Get all vertices in the graph, keyed by vertex id.
      *
-     * @return array<Vertex>
+     * @return array<string, Vertex>
      */
     public function getVertices(): array
     {
@@ -63,9 +65,9 @@ class Graph
     }
 
     /**
-     * Get all edges in the graph.
+     * Get all edges in the graph, keyed by edge id.
      *
-     * @return array<AbstractEdge>
+     * @return array<string, AbstractEdge>
      */
     public function getEdges(): array
     {
@@ -123,7 +125,7 @@ class Graph
      * Create and add a new vertex to the graph.
      *
      * @param string $id
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      * @return Vertex
      * @throws LogicException
      */
@@ -144,7 +146,7 @@ class Graph
      *
      * @param string $sourceId
      * @param string $destinationId
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      * @return DirectedEdge
      * @throws OutOfBoundsException
      */
@@ -154,6 +156,7 @@ class Graph
             throw new OutOfBoundsException('Source and Destination Vertices must exist in the graph.');
         }
 
+        // ids come from a counter that never decreases, so a removed edge's id is not reused
         $edgeId = 'Edge_' . (++$this->edgeIdCounter);
         $edge = new DirectedEdge($edgeId, $sourceId, $destinationId, $attributes);
 
@@ -169,7 +172,7 @@ class Graph
      *
      * @param string $nodeAId
      * @param string $nodeBId
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      * @return UndirectedEdge
      * @throws OutOfBoundsException
      */
@@ -190,10 +193,10 @@ class Graph
     }
 
     /**
-     * Remove an edge from the graph.
+     * Remove an edge from the graph and from its endpoint vertices.
      *
      * @param string $id
-     * @return bool
+     * @return bool false when the edge does not exist
      */
     public function removeEdge(string $id): bool
     {
@@ -217,7 +220,7 @@ class Graph
      * Remove a vertex and all its associated edges from the graph.
      *
      * @param string $id
-     * @return bool
+     * @return bool false when the vertex does not exist
      */
     public function removeVertex(string $id): bool
     {
@@ -227,6 +230,7 @@ class Graph
 
         $vertex = $this->vertices[$id];
 
+        // getAllEdgeIds() returns a copy, so removing edges while looping is safe
         foreach ($vertex->getAllEdgeIds() as $edgeId) {
             $this->removeEdge($edgeId);
         }
@@ -368,8 +372,8 @@ class Graph
         foreach ($vertex->getOutgoingEdgeIds() as $edgeId) {
             $edge = $this->getEdge($edgeId);
             if ($edge instanceof DirectedEdge) {
-                $destId = $edge->getDestinationId();
-                $neighbors[$destId] = $this->getVertex($destId);
+                $destinationId = $edge->getDestinationId();
+                $neighbors[$destinationId] = $this->getVertex($destinationId);
             }
         }
 

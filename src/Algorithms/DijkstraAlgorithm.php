@@ -232,7 +232,8 @@ class DijkstraAlgorithm
                 }
             }
 
-            if ($currentId === null || $minDist === INF) {
+            // $currentId stays null when every remaining vertex is unreachable (distance INF)
+            if ($currentId === null) {
                 break;
             }
             if ($currentId === $destinationId) {
@@ -276,15 +277,15 @@ class DijkstraAlgorithm
         if (isset($previousVertex[$destinationId])) {
             $pathVertices = [];
             $pathEdges = [];
-            $curr = $destinationId;
+            $backtrackId = $destinationId;
 
-            while (isset($previousVertex[$curr])) {
-                array_unshift($pathVertices, $curr);
-                array_unshift($pathEdges, $previousEdge[$curr]);
-                $curr = $previousVertex[$curr];
+            while (isset($previousVertex[$backtrackId])) {
+                array_unshift($pathVertices, $backtrackId);
+                array_unshift($pathEdges, $previousEdge[$backtrackId]);
+                $backtrackId = $previousVertex[$backtrackId];
             }
 
-            array_unshift($pathVertices, $curr);
+            array_unshift($pathVertices, $backtrackId);
 
             $path = new Path($this->graph);
             $path->start($pathVertices[0]);

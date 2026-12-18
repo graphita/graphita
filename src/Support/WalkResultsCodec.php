@@ -81,7 +81,7 @@ final class WalkResultsCodec
         $classes = [];
         $objects = [];
 
-        $n = 0;
+        $walkCount = 0;
         foreach ($results as $walk) {
             $class = get_class($walk);
             $defaultClass ??= $class;
@@ -92,34 +92,34 @@ final class WalkResultsCodec
                 && array_diff_key((array) $walk, $baseKeys) === [];
 
             if ($packable) {
-                [$v, $e, $weights[], $a, $started, $finished] = $walk->exportPacked($separators[0]);
-                $vertexLists[] = $v;
-                $edgeLists[] = $e;
-                if ($a !== []) {
-                    $attributes[$n] = $a;
+                [$vertexList, $edgeList, $weights[], $walkAttributes, $started, $finished] = $walk->exportPacked($separators[0]);
+                $vertexLists[] = $vertexList;
+                $edgeLists[] = $edgeList;
+                if ($walkAttributes !== []) {
+                    $attributes[$walkCount] = $walkAttributes;
                 }
                 if (!$started || !$finished) {
-                    $flags[$n] = ($started ? 0 : self::FLAG_NOT_STARTED) | ($finished ? 0 : self::FLAG_NOT_FINISHED);
+                    $flags[$walkCount] = ($started ? 0 : self::FLAG_NOT_STARTED) | ($finished ? 0 : self::FLAG_NOT_FINISHED);
                 }
                 if ($class !== $defaultClass) {
-                    $classes[$n] = $class;
+                    $classes[$walkCount] = $class;
                 }
             } else {
                 $vertexLists[] = '';
                 $edgeLists[] = '';
                 $weights[] = 0.0;
-                $objects[$n] = $walk;
+                $objects[$walkCount] = $walk;
             }
-            $n++;
+            $walkCount++;
         }
 
         $columns = [
             'class' => $defaultClass,
             'sep' => $separators,
-            'count' => $n,
+            'count' => $walkCount,
             'v' => $separators === null ? '' : implode($separators[1], $vertexLists),
             'e' => $separators === null ? '' : implode($separators[1], $edgeLists),
-            'w' => $n === 0 ? '' : pack('e*', ...$weights),
+            'w' => $walkCount === 0 ? '' : pack('e*', ...$weights),
         ];
         foreach (['a' => $attributes, 'f' => $flags, 'c' => $classes, 'o' => $objects] as $key => $sparse) {
             if ($sparse !== []) {
@@ -138,8 +138,8 @@ final class WalkResultsCodec
      */
     public static function unpack(array $data, Graph $graph): array
     {
-        $n = $data['count'];
-        if ($n === 0) {
+        $walkCount = $data['count'];
+        if ($walkCount === 0) {
             return [];
         }
 
@@ -150,30 +150,35 @@ final class WalkResultsCodec
         $flags = $data['f'] ?? [];
         $classes = $data['c'] ?? [];
 
+        // only read when the blob is packed; an unpacked blob keeps every walk in $objects
+        $separator = '';
+        $vertexLists = $edgeLists = $weights = [];
         if ($data['sep'] !== null) {
             [$separator, $listSeparator] = $data['sep'];
             $vertexLists = explode($listSeparator, $data['v']);
             $edgeLists = explode($listSeparator, $data['e']);
-            $weights = array_values(unpack('e*', $data['w']));
+            /** @var array<int, float> $unpackedWeights */
+            $unpackedWeights = unpack('e*', $data['w']);
+            $weights = array_values($unpackedWeights);
         }
 
         $results = [];
-        for ($i = 0; $i < $n; $i++) {
+        for ($i = 0; $i < $walkCount; $i++) {
             if (isset($objects[$i])) {
                 $results[] = $objects[$i];
                 continue;
             }
 
             $vertexIds = $vertexLists[$i] === '' ? [] : explode($separator, $vertexLists[$i]);
-            foreach ($vertexIds as $k => $id) {
-                $vertexIds[$k] = $canonical[$id] ?? $id;
+            foreach ($vertexIds as $position => $id) {
+                $vertexIds[$position] = $canonical[$id] ?? $id;
             }
             $edgeIds = $edgeLists[$i] === '' ? [] : explode($separator, $edgeLists[$i]);
-            foreach ($edgeIds as $k => $id) {
-                $edgeIds[$k] = $canonical[$id] ?? $id;
+            foreach ($edgeIds as $position => $id) {
+                $edgeIds[$position] = $canonical[$id] ?? $id;
             }
 
-            $flag = $flags[$i] ?? 0;
+            $walkFlags = $flags[$i] ?? 0;
             $walk = clone self::walkPrototype($classes[$i] ?? $defaultClass);
             $walk->restorePacked(
                 $graph,
@@ -181,8 +186,8 @@ final class WalkResultsCodec
                 $edgeIds,
                 $weights[$i],
                 $attributes[$i] ?? [],
-                ($flag & self::FLAG_NOT_STARTED) === 0,
-                ($flag & self::FLAG_NOT_FINISHED) === 0
+                ($walkFlags & self::FLAG_NOT_STARTED) === 0,
+                ($walkFlags & self::FLAG_NOT_FINISHED) === 0
             );
             $results[] = $walk;
         }
@@ -196,7 +201,7 @@ final class WalkResultsCodec
      *
      * @param array<string, mixed> $data mangled property array of an older version
      * @param string $prefix private-property prefix of the algorithm class ("\0Class\0")
-     * @return array{graph: Graph, sources: array, destinations: array, steps: ?int, minSteps: int, maxSteps: ?int, results: array, resultsSorted: bool, sortPending: bool, extra: array<string, mixed>}
+     * @return array{graph: Graph, sources: array<string>, destinations: array<string>, steps: ?int, minSteps: int, maxSteps: ?int, results: array<Walk>, resultsSorted: bool, sortPending: bool, extra: array<string, mixed>}
      *         "extra" holds the entries that belong to subclasses
      */
     public static function legacyState(array $data, string $prefix): array
