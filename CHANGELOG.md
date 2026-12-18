@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+No behaviour, signature or serialization change.
+
+### Changed
+- `src/` passes PHPStan level 8: array value types in docblocks, possibly-undefined variables initialised in `WalkResultsCodec`, `Walk|null` and `string|false` narrowing, Kruskal's edge type annotated, and the redundant checks removed (`=== INF` in Dijkstra, `?? 1` on `minSteps`).
+- Readability: descriptive local names, why-comments on non-obvious logic, and `@throws` tags that match the code.
+
 ## 2.2.1 (2026-12-18)
 
 No library code change; tooling and dependencies only.

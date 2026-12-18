@@ -15,7 +15,7 @@ class UndirectedEdge extends AbstractEdge
      * @param string $id
      * @param string $nodeAId
      * @param string $nodeBId
-     * @param array $attributes
+     * @param array<string|int, mixed> $attributes
      */
     public function __construct(string $id, string $nodeAId, string $nodeBId, array $attributes = [])
     {

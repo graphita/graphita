@@ -240,16 +240,16 @@ class BellmanFordAlgorithm
         for ($i = 1; $i < $vertexCount; $i++) {
             $updated = false;
 
-            foreach ($vertices as $uId => $u) {
-                if ($distances[$uId] === INF) {
+            foreach ($vertices as $sourceVertexId => $sourceVertex) {
+                if ($distances[$sourceVertexId] === INF) {
                     continue;
                 }
 
-                $neighbors = $this->graph->getOutgoingNeighbors($uId);
-                foreach (array_keys($neighbors) as $vId) {
-                    $vId = (string) $vId;
+                $neighbors = $this->graph->getOutgoingNeighbors($sourceVertexId);
+                foreach (array_keys($neighbors) as $neighborId) {
+                    $neighborId = (string) $neighborId;
 
-                    if ($this->relaxSingleEdge($uId, $vId, $distances, $previousVertex, $previousEdge)) {
+                    if ($this->relaxSingleEdge($sourceVertexId, $neighborId, $distances, $previousVertex, $previousEdge)) {
                         $updated = true;
                     }
                 }
@@ -265,16 +265,16 @@ class BellmanFordAlgorithm
     /**
      * Evaluate the edges between two specific vertices to see if a cheaper path exists.
      *
-     * @param string $uId The source vertex ID.
-     * @param string $vId The destination vertex ID.
+     * @param string $sourceVertexId The source vertex ID.
+     * @param string $neighborId The destination vertex ID.
      * @param array<string, float> $distances Passed by reference.
      * @param array<string, string> $previousVertex Passed by reference.
      * @param array<string, string> $previousEdge Passed by reference.
      * @return bool True if a shorter distance was found and updated, false otherwise.
      */
-    private function relaxSingleEdge(string $uId, string $vId, array &$distances, array &$previousVertex, array &$previousEdge): bool
+    private function relaxSingleEdge(string $sourceVertexId, string $neighborId, array &$distances, array &$previousVertex, array &$previousEdge): bool
     {
-        $edges = $this->graph->getOutgoingEdgesTo($uId, $vId);
+        $edges = $this->graph->getOutgoingEdgesTo($sourceVertexId, $neighborId);
         $bestEdgeId = null;
         $minEdgeWeight = INF;
 
@@ -286,11 +286,11 @@ class BellmanFordAlgorithm
         }
 
         if ($bestEdgeId !== null) {
-            $newDist = $distances[$uId] + $minEdgeWeight;
-            if ($newDist < $distances[$vId]) {
-                $distances[$vId] = $newDist;
-                $previousVertex[$vId] = $uId;
-                $previousEdge[$vId] = $bestEdgeId;
+            $newDist = $distances[$sourceVertexId] + $minEdgeWeight;
+            if ($newDist < $distances[$neighborId]) {
+                $distances[$neighborId] = $newDist;
+                $previousVertex[$neighborId] = $sourceVertexId;
+                $previousEdge[$neighborId] = $bestEdgeId;
                 return true;
             }
         }
@@ -307,15 +307,15 @@ class BellmanFordAlgorithm
      */
     private function checkForNegativeCycles(array $distances): void
     {
-        foreach (array_keys($this->graph->getVertices()) as $uId) {
-            if ($distances[$uId] === INF) {
+        foreach (array_keys($this->graph->getVertices()) as $sourceVertexId) {
+            if ($distances[$sourceVertexId] === INF) {
                 continue;
             }
 
-            $neighbors = $this->graph->getOutgoingNeighbors($uId);
-            foreach (array_keys($neighbors) as $vId) {
-                $vId = (string) $vId;
-                $edges = $this->graph->getOutgoingEdgesTo($uId, $vId);
+            $neighbors = $this->graph->getOutgoingNeighbors($sourceVertexId);
+            foreach (array_keys($neighbors) as $neighborId) {
+                $neighborId = (string) $neighborId;
+                $edges = $this->graph->getOutgoingEdgesTo($sourceVertexId, $neighborId);
 
                 $minEdgeWeight = INF;
                 foreach ($edges as $edge) {
@@ -324,7 +324,7 @@ class BellmanFordAlgorithm
                     }
                 }
 
-                if ($distances[$uId] + $minEdgeWeight < $distances[$vId]) {
+                if ($distances[$sourceVertexId] + $minEdgeWeight < $distances[$neighborId]) {
                     throw new LogicException('Graph contains a negative-weight cycle! A shortest path cannot be mathematically determined.');
                 }
             }
@@ -348,15 +348,15 @@ class BellmanFordAlgorithm
 
         $pathVertices = [];
         $pathEdges = [];
-        $curr = $destinationId;
+        $backtrackId = $destinationId;
 
-        while (isset($previousVertex[$curr])) {
-            array_unshift($pathVertices, $curr);
-            array_unshift($pathEdges, $previousEdge[$curr]);
-            $curr = $previousVertex[$curr];
+        while (isset($previousVertex[$backtrackId])) {
+            array_unshift($pathVertices, $backtrackId);
+            array_unshift($pathEdges, $previousEdge[$backtrackId]);
+            $backtrackId = $previousVertex[$backtrackId];
         }
 
-        array_unshift($pathVertices, $curr);
+        array_unshift($pathVertices, $backtrackId);
 
         $path = new Path($this->graph);
         $path->start($pathVertices[0]);

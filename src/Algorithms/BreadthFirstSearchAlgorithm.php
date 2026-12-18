@@ -244,15 +244,15 @@ class BreadthFirstSearchAlgorithm
         if ($targetReached) {
             $pathVertices = [];
             $pathEdges = [];
-            $curr = $destinationId;
+            $backtrackId = $destinationId;
 
-            while (isset($previousVertex[$curr])) {
-                array_unshift($pathVertices, $curr);
-                array_unshift($pathEdges, $previousEdge[$curr]);
-                $curr = $previousVertex[$curr];
+            while (isset($previousVertex[$backtrackId])) {
+                array_unshift($pathVertices, $backtrackId);
+                array_unshift($pathEdges, $previousEdge[$backtrackId]);
+                $backtrackId = $previousVertex[$backtrackId];
             }
 
-            array_unshift($pathVertices, $curr);
+            array_unshift($pathVertices, $backtrackId);
 
             $path = new Path($this->graph);
             $path->start($pathVertices[0]);

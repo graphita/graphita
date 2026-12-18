@@ -303,8 +303,8 @@ class AStarAlgorithm
      * Backtrack and build the final Path object upon successful targeting.
      *
      * @param string $destinationId
-     * @param array $previousVertex
-     * @param array $previousEdge
+     * @param array<string, string> $previousVertex predecessor vertex id, keyed by vertex id
+     * @param array<string, string> $previousEdge id of the edge used to reach each vertex, keyed by vertex id
      * @return void
      * @throws Exception
      */
@@ -312,15 +312,15 @@ class AStarAlgorithm
     {
         $pathVertices = [];
         $pathEdges = [];
-        $curr = $destinationId;
+        $backtrackId = $destinationId;
 
-        while (isset($previousVertex[$curr])) {
-            array_unshift($pathVertices, $curr);
-            array_unshift($pathEdges, $previousEdge[$curr]);
-            $curr = $previousVertex[$curr];
+        while (isset($previousVertex[$backtrackId])) {
+            array_unshift($pathVertices, $backtrackId);
+            array_unshift($pathEdges, $previousEdge[$backtrackId]);
+            $backtrackId = $previousVertex[$backtrackId];
         }
 
-        array_unshift($pathVertices, $curr);
+        array_unshift($pathVertices, $backtrackId);
 
         $path = new Path($this->graph);
         $path->start($pathVertices[0]);
