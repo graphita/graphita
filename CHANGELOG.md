@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.1 (2026-12-18)
+
+No library code change; tooling and dependencies only.
+
+### Fixed
+- Scrutinizer builds failed because its default analysis installs `squizlabs/php_codesniffer` 3.7.1, which Composer now blocks for security advisories. A `.scrutinizer.yml` now runs only the PHP analyzer.
+- The CI Composer cache key is now per PHP version, so a `vendor/` built on one PHP version is no longer restored on another.
+
+### Changed
+- PHPUnit `^9.6.39` (the newest line that still supports PHP 7.4).
+- Docs toolchain: Vite 7.3, esbuild 0.28, PostCSS 8.5.35, Vue 3.5.48. Vite 8 is not used because VitePress 1.6.4 does not build with it.
+- GitHub Actions: checkout v7, cache v6, setup-node v7, configure-pages v6, upload-pages-artifact v5, deploy-pages v5.
+
 ## 2.2.0 (2026-12-18)
 
 No breaking change: public signatures and observable results are unchanged.
