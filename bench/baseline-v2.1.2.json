@@ -1,0 +1,350 @@
+{
+    "php": "8.4.28",
+    "iterations": 100,
+    "results": {
+        "internal-1k": {
+            "scenario": "internal-1k",
+            "params": {
+                "coins": 50,
+                "usdtShare": 0.45,
+                "otcShare": 0,
+                "sources": 6,
+                "sentinel": 0
+            },
+            "ms": {
+                "build": 0.12325,
+                "calculate": 64.4775,
+                "serialize": 0.782584,
+                "unserialize": 1.199041
+            },
+            "memory": {
+                "finder_bytes": 853408,
+                "serialized_bytes": 744144,
+                "unserialized_bytes": 2575448,
+                "peak_bytes": 9306536
+            },
+            "shape": {
+                "vertices": 52,
+                "edges": 144,
+                "results": 1044,
+                "avg_edges_per_walk": 3.77
+            },
+            "fingerprint": {
+                "calculate_order": "f343eb3ee9294e38ca2c95c7b057e215175ffe2c",
+                "initial_weights": "2a3c54ee35755f8b0cd2aa94db54f3a6682427a6",
+                "longest_per_iteration": "b48d9ed1ab47db39f88497293991400b6f1c2a2c",
+                "results_order_after_iterations": "bfb34a590ec423f6d93196c35dd05af741aea607",
+                "final_weights": "e9704f18a48785deccd7b25a30315ea8c5ec81aa"
+            },
+            "checks": {
+                "shared_graph_after_unserialize": true
+            },
+            "hot": {
+                "update": {
+                    "median": 0.082458,
+                    "p95": 0.091417,
+                    "mean": 0.083492,
+                    "min": 0.081791
+                },
+                "calculateTotalWeight": {
+                    "median": 1.909625,
+                    "p95": 2.004875,
+                    "mean": 1.918206,
+                    "min": 1.828084
+                },
+                "filter": {
+                    "median": 0.077375,
+                    "p95": 0.087041,
+                    "mean": 0.078313,
+                    "min": 0.074833
+                },
+                "longest": {
+                    "median": 0.001375,
+                    "p95": 0.001542,
+                    "mean": 0.001374,
+                    "min": 0.001208
+                },
+                "iteration": {
+                    "median": 2.072792,
+                    "p95": 2.174,
+                    "mean": 2.081387,
+                    "min": 1.992
+                },
+                "profitable_iterations": 0,
+                "profitable_walks": 0
+            },
+            "diag": {
+                "recompute_weights": {
+                    "median": 0.488042,
+                    "p95": 0.556666,
+                    "mean": 0.505096,
+                    "min": 0.473792
+                },
+                "sortResults": {
+                    "median": 1.451833,
+                    "p95": 1.651208,
+                    "mean": 1.472185,
+                    "min": 1.325833
+                }
+            }
+        },
+        "internal-1k-sentinel": {
+            "scenario": "internal-1k-sentinel",
+            "params": {
+                "coins": 50,
+                "usdtShare": 0.45,
+                "otcShare": 0,
+                "sources": 6,
+                "sentinel": 0.1
+            },
+            "ms": {
+                "build": 0.122875,
+                "calculate": 64.882542,
+                "serialize": 0.762583,
+                "unserialize": 1.207833
+            },
+            "memory": {
+                "finder_bytes": 853408,
+                "serialized_bytes": 744144,
+                "unserialized_bytes": 2575448,
+                "peak_bytes": 9306552
+            },
+            "shape": {
+                "vertices": 52,
+                "edges": 144,
+                "results": 1044,
+                "avg_edges_per_walk": 3.77
+            },
+            "fingerprint": {
+                "calculate_order": "f343eb3ee9294e38ca2c95c7b057e215175ffe2c",
+                "initial_weights": "2a3c54ee35755f8b0cd2aa94db54f3a6682427a6",
+                "longest_per_iteration": "6d8e6baec5554808f062af5899421dee94e6f6c0",
+                "results_order_after_iterations": "e6bca374ccd7065a8e933e27d6575504349e3438",
+                "final_weights": "6bf3303a17d8f0139be72398d4bf80bb696c9076"
+            },
+            "checks": {
+                "shared_graph_after_unserialize": true
+            },
+            "hot": {
+                "update": {
+                    "median": 0.084666,
+                    "p95": 0.088209,
+                    "mean": 0.085191,
+                    "min": 0.082625
+                },
+                "calculateTotalWeight": {
+                    "median": 2.386666,
+                    "p95": 2.776458,
+                    "mean": 2.387398,
+                    "min": 1.860708
+                },
+                "filter": {
+                    "median": 0.074291,
+                    "p95": 0.076916,
+                    "mean": 0.074526,
+                    "min": 0.073167
+                },
+                "longest": {
+                    "median": 0.001334,
+                    "p95": 0.0015,
+                    "mean": 0.001355,
+                    "min": 0.001208
+                },
+                "iteration": {
+                    "median": 2.549459,
+                    "p95": 2.936875,
+                    "mean": 2.548472,
+                    "min": 2.018958
+                },
+                "profitable_iterations": 0,
+                "profitable_walks": 0
+            },
+            "diag": {
+                "recompute_weights": {
+                    "median": 0.504125,
+                    "p95": 0.531875,
+                    "mean": 0.508878,
+                    "min": 0.48325
+                },
+                "sortResults": {
+                    "median": 1.852208,
+                    "p95": 2.11975,
+                    "mean": 1.825152,
+                    "min": 1.300167
+                }
+            }
+        },
+        "maker-1k-sentinel": {
+            "scenario": "maker-1k-sentinel",
+            "params": {
+                "coins": 50,
+                "usdtShare": 0.25,
+                "otcShare": 0.8,
+                "sources": 6,
+                "sentinel": 0.1
+            },
+            "ms": {
+                "build": 0.169583,
+                "calculate": 67.626792,
+                "serialize": 0.818042,
+                "unserialize": 1.14175
+            },
+            "memory": {
+                "finder_bytes": 757464,
+                "serialized_bytes": 704215,
+                "unserialized_bytes": 2412288,
+                "peak_bytes": 8259616
+            },
+            "shape": {
+                "vertices": 52,
+                "edges": 206,
+                "results": 927,
+                "avg_edges_per_walk": 3.49
+            },
+            "fingerprint": {
+                "calculate_order": "221b7a2257b432da8c3af5940b43c48bb1a2b5a7",
+                "initial_weights": "e0073265a4aa11e6a6d724b29eba328a56ecb7ea",
+                "longest_per_iteration": "d11a095f7359dfbc8f0af8edc5567b250ab8bb58",
+                "results_order_after_iterations": "3e67afe7a95904c66e1656e7084d63bd31521b75",
+                "final_weights": "cca3773501d7298f08f21680e63f46db05a2951a"
+            },
+            "checks": {
+                "shared_graph_after_unserialize": true
+            },
+            "hot": {
+                "update": {
+                    "median": 0.121708,
+                    "p95": 0.130834,
+                    "mean": 0.122734,
+                    "min": 0.120291
+                },
+                "calculateTotalWeight": {
+                    "median": 2.063416,
+                    "p95": 2.431041,
+                    "mean": 2.080707,
+                    "min": 1.712333
+                },
+                "filter": {
+                    "median": 0.069833,
+                    "p95": 0.074625,
+                    "mean": 0.070312,
+                    "min": 0.067084
+                },
+                "longest": {
+                    "median": 0.001375,
+                    "p95": 0.001834,
+                    "mean": 0.001413,
+                    "min": 0.00125
+                },
+                "iteration": {
+                    "median": 2.254917,
+                    "p95": 2.6285,
+                    "mean": 2.275168,
+                    "min": 1.904667
+                },
+                "profitable_iterations": 0,
+                "profitable_walks": 0
+            },
+            "diag": {
+                "recompute_weights": {
+                    "median": 0.39675,
+                    "p95": 0.435333,
+                    "mean": 0.400285,
+                    "min": 0.390666
+                },
+                "sortResults": {
+                    "median": 1.657917,
+                    "p95": 2.097125,
+                    "mean": 1.650906,
+                    "min": 1.244333
+                }
+            }
+        },
+        "internal-10k-sentinel": {
+            "scenario": "internal-10k-sentinel",
+            "params": {
+                "coins": 120,
+                "usdtShare": 0.62,
+                "otcShare": 0,
+                "sources": 8,
+                "sentinel": 0.1
+            },
+            "ms": {
+                "build": 0.330792,
+                "calculate": 2094.741125,
+                "serialize": 6.707292,
+                "unserialize": 10.531125
+            },
+            "memory": {
+                "finder_bytes": 7975560,
+                "serialized_bytes": 6946397,
+                "unserialized_bytes": 23442000,
+                "peak_bytes": 70181144
+            },
+            "shape": {
+                "vertices": 122,
+                "edges": 382,
+                "results": 10843,
+                "avg_edges_per_walk": 3.94
+            },
+            "fingerprint": {
+                "calculate_order": "c861d40d70183dd49930b128d52c18ccfa095a88",
+                "initial_weights": "b1d9eaf62d055b1d218e98a7f22ba388bdd0b203",
+                "longest_per_iteration": "a48b8a916e46498e71f0407a40a212ddd00c903b",
+                "results_order_after_iterations": "9a5db1da4791f7cc81fdff39eff09a364345f116",
+                "final_weights": "78d9ac3582e7f57a05dc4a2f0d1763f95cf1e272"
+            },
+            "checks": {
+                "shared_graph_after_unserialize": true
+            },
+            "hot": {
+                "update": {
+                    "median": 0.239333,
+                    "p95": 0.267583,
+                    "mean": 0.240415,
+                    "min": 0.222167
+                },
+                "calculateTotalWeight": {
+                    "median": 33.418,
+                    "p95": 37.787125,
+                    "mean": 33.372689,
+                    "min": 28.210625
+                },
+                "filter": {
+                    "median": 0.798292,
+                    "p95": 0.824583,
+                    "mean": 0.799186,
+                    "min": 0.772333
+                },
+                "longest": {
+                    "median": 0.002709,
+                    "p95": 0.004167,
+                    "mean": 0.002767,
+                    "min": 0.001666
+                },
+                "iteration": {
+                    "median": 34.470958,
+                    "p95": 38.842083,
+                    "mean": 34.415059,
+                    "min": 29.254417
+                },
+                "profitable_iterations": 0,
+                "profitable_walks": 0
+            },
+            "diag": {
+                "recompute_weights": {
+                    "median": 5.411,
+                    "p95": 5.761,
+                    "mean": 5.442512,
+                    "min": 5.257292
+                },
+                "sortResults": {
+                    "median": 28.350916,
+                    "p95": 31.947417,
+                    "mean": 28.254064,
+                    "min": 24.143917
+                }
+            }
+        }
+    }
+}

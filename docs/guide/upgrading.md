@@ -21,5 +21,7 @@ The V1 constructors heavily relied on `&` pass-by-reference configurations (`new
 ## 3. Weight Calculation Moved
 The `calculateTotalWeight()` method has been removed from the `Walk` object. Weights are now strictly aggregated continuously during object creation, and sorting logic is natively handled by the Algorithm classes via `$algo->sortResults()`.
 
+> Since 2.2.0, `$algo->calculateTotalWeight()` recomputes weights and defers the sort until `getResults()`/`sortResults()` is called; `getLongestResult()`/`getShortestResult()` need no sort. Use `getResultsWithTotalWeightAbove($threshold)` to filter without sorting (order unspecified).
+
 ## 4. Strict Loop Pre-flight Checks
 In V2, attempting to run a loop-based algorithm (`CircuitFindingAlgorithm` or `CycleFindingAlgorithm`) with mismatched Source and Destination IDs will instantly throw a `LogicException`.

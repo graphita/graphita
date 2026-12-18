@@ -1,0 +1,370 @@
+{
+    "results": [
+        {
+            "vertices": [
+                "A",
+                "B",
+                "D",
+                "A"
+            ],
+            "edges": [
+                "Edge_1",
+                "Edge_5",
+                "Edge_6"
+            ],
+            "weight": 6.875,
+            "attributes": {
+                "tag": "w2"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "D",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_5",
+                "Edge_6",
+                "Edge_1"
+            ],
+            "weight": 6.875,
+            "attributes": {
+                "tag": "w12"
+            }
+        },
+        {
+            "vertices": [
+                "A",
+                "B",
+                "D",
+                "A"
+            ],
+            "edges": [
+                "Edge_2",
+                "Edge_5",
+                "Edge_6"
+            ],
+            "weight": 8.5,
+            "attributes": {
+                "tag": "w6"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "D",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_5",
+                "Edge_6",
+                "Edge_2"
+            ],
+            "weight": 8.5,
+            "attributes": {
+                "tag": "w13"
+            }
+        },
+        {
+            "vertices": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "A"
+            ],
+            "edges": [
+                "Edge_1",
+                "Edge_3",
+                "Edge_7",
+                "Edge_6"
+            ],
+            "weight": 10.0,
+            "attributes": {
+                "tag": "w1"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "C",
+                "D",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_3",
+                "Edge_7",
+                "Edge_6",
+                "Edge_1"
+            ],
+            "weight": 10.0,
+            "attributes": {
+                "tag": "w10"
+            }
+        },
+        {
+            "vertices": [
+                "A",
+                "B",
+                "C",
+                "A"
+            ],
+            "edges": [
+                "Edge_1",
+                "Edge_3",
+                "Edge_4"
+            ],
+            "weight": 10.25,
+            "attributes": {
+                "tag": "w0"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "C",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_3",
+                "Edge_4",
+                "Edge_1"
+            ],
+            "weight": 10.25,
+            "attributes": {
+                "tag": "w8"
+            }
+        },
+        {
+            "vertices": [
+                "A",
+                "B",
+                "D",
+                "C",
+                "A"
+            ],
+            "edges": [
+                "Edge_1",
+                "Edge_5",
+                "Edge_8",
+                "Edge_4"
+            ],
+            "weight": 11.45,
+            "attributes": {
+                "tag": "w3"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "D",
+                "C",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_5",
+                "Edge_8",
+                "Edge_4",
+                "Edge_1"
+            ],
+            "weight": 11.45,
+            "attributes": {
+                "tag": "w14"
+            }
+        },
+        {
+            "vertices": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "A"
+            ],
+            "edges": [
+                "Edge_2",
+                "Edge_3",
+                "Edge_7",
+                "Edge_6"
+            ],
+            "weight": 11.625,
+            "attributes": {
+                "tag": "w5"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "C",
+                "D",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_3",
+                "Edge_7",
+                "Edge_6",
+                "Edge_2"
+            ],
+            "weight": 11.625,
+            "attributes": {
+                "tag": "w11"
+            }
+        },
+        {
+            "vertices": [
+                "A",
+                "B",
+                "C",
+                "A"
+            ],
+            "edges": [
+                "Edge_2",
+                "Edge_3",
+                "Edge_4"
+            ],
+            "weight": 11.875,
+            "attributes": {
+                "tag": "w4"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "C",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_3",
+                "Edge_4",
+                "Edge_2"
+            ],
+            "weight": 11.875,
+            "attributes": {
+                "tag": "w9"
+            }
+        },
+        {
+            "vertices": [
+                "A",
+                "B",
+                "D",
+                "C",
+                "A"
+            ],
+            "edges": [
+                "Edge_2",
+                "Edge_5",
+                "Edge_8",
+                "Edge_4"
+            ],
+            "weight": 13.075,
+            "attributes": {
+                "tag": "w7"
+            }
+        },
+        {
+            "vertices": [
+                "B",
+                "D",
+                "C",
+                "A",
+                "B"
+            ],
+            "edges": [
+                "Edge_5",
+                "Edge_8",
+                "Edge_4",
+                "Edge_2"
+            ],
+            "weight": 13.075,
+            "attributes": {
+                "tag": "w15"
+            }
+        }
+    ],
+    "longest": {
+        "vertices": [
+            "B",
+            "D",
+            "C",
+            "A",
+            "B"
+        ],
+        "edges": [
+            "Edge_5",
+            "Edge_8",
+            "Edge_4",
+            "Edge_2"
+        ],
+        "weight": 13.075
+    },
+    "edgeWeights": {
+        "Edge_1": 3.0,
+        "Edge_2": 4.625,
+        "Edge_3": 1.25,
+        "Edge_4": 6.0,
+        "Edge_5": 2.125,
+        "Edge_6": 1.75,
+        "Edge_7": 4.0,
+        "Edge_8": 0.325
+    },
+    "edgeAttributes": {
+        "Edge_1": {
+            "price": 100,
+            "side": "BUY"
+        },
+        "Edge_2": {
+            "price": 101,
+            "side": "SELL"
+        },
+        "Edge_3": {
+            "price": 102,
+            "side": "BUY"
+        },
+        "Edge_4": {
+            "price": 103,
+            "side": "SELL"
+        },
+        "Edge_5": {
+            "price": 104,
+            "side": "BUY"
+        },
+        "Edge_6": {
+            "price": 105,
+            "side": "SELL"
+        },
+        "Edge_7": {
+            "price": 106,
+            "side": "BUY"
+        },
+        "Edge_8": {
+            "price": 107,
+            "side": "SELL"
+        }
+    },
+    "vertexAttributes": {
+        "A": {
+            "name": "vA",
+            "rank": 65
+        },
+        "B": {
+            "name": "vB",
+            "rank": 66
+        },
+        "C": {
+            "name": "vC",
+            "rank": 67
+        },
+        "D": {
+            "name": "vD",
+            "rank": 68
+        }
+    }
+}
