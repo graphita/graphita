@@ -210,6 +210,24 @@ echo $walks->getShortestResult()->getTotalWeight();       // 8.5
 
 This is the pattern to use for live data such as traffic, latencies, or load: find the walks once, then recompute their weights whenever the data moves. It throws an `OutOfBoundsException` if a stored walk uses an edge that has since been removed from the graph. When that happens, remove the stale results by running a new search.
 
+### Updating Only What Changed {#updating-only-what-changed}
+
+If you know which edges changed, pass their IDs to `updateTotalWeightForEdges()`. It recomputes only the walks that use at least one of them and returns how many that were:
+
+```php
+$graph->getEdge('Edge_3')->setWeight(21);
+$walks->updateTotalWeightForEdges(['Edge_3']);
+
+$graph->getEdge('Edge_3')->setWeight(20);
+echo $walks->updateTotalWeightForEdges(['Edge_3']); // 3
+```
+
+Totals, order, and the shortest and longest walk are then exactly what `calculateTotalWeight()` would give.
+
+::: warning
+Pass *every* edge that changed since the last recalculation. Walks that use none of the given edges are not looked at, so a change you leave out keeps their totals stale.
+:::
+
 ### Filtering by Weight
 
 `getResultsWithTotalWeightAbove($threshold)` returns the walks whose total weight is strictly greater than a number. It does not sort anything, which makes it the cheapest way to answer "which routes beat this value?" It returns a plain re-indexed list in no guaranteed order:
@@ -249,6 +267,7 @@ echo $once->countResults(); // 4, not 2
 | No `setMaxSteps()` or `setSteps()` for a walk, trail, or circuit | `LogicException` |
 | A step value below `1`, or a minimum above the maximum | `LogicException` |
 | `calculateTotalWeight()` after one of the walk's edges was removed | `OutOfBoundsException` |
+| `updateTotalWeightForEdges()` with an edge ID that is not in the graph, or when an affected walk uses a removed edge | `OutOfBoundsException` |
 
 See [Error Handling](/digging-deeper/error-handling) for all messages.
 
@@ -262,6 +281,7 @@ See [Error Handling](/digging-deeper/error-handling) for all messages.
 - [`getResults()`](#getresults)
 - [`countResults()`](#countresults)
 - [`calculateTotalWeight()`](#calculatetotalweight)
+- [`updateTotalWeightForEdges()`](#updatetotalweightforedges)
 - [`sortResults()`](#sortresults)
 - [`getShortestResult()`](#getshortestresult)
 - [`getLongestResult()`](#getlongestresult)
@@ -340,6 +360,14 @@ Recomputes every walk's total weight from the graph's current edge weights. Sort
 
 ```php
 public function calculateTotalWeight(): void
+```
+
+### `updateTotalWeightForEdges()` {#updatetotalweightforedges}
+
+Recomputes only the walks that use at least one of the given edges, and returns how many were recomputed. An empty array changes nothing, and an edge that no walk uses is ignored. An unknown ID throws an `OutOfBoundsException` before any walk is changed. Sorting is deferred, as with `calculateTotalWeight()`. See [Updating Only What Changed](#updating-only-what-changed). *Added in 2.3.0.*
+
+```php
+public function updateTotalWeightForEdges(array $changedEdgeIds): int
 ```
 
 ### `sortResults()` {#sortresults}

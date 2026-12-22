@@ -57,12 +57,30 @@ class WalkFindingAlgorithm
     /**
      * Dense rank of every walk by (edge count, vertex path), aligned with
      * $results (by position). Equal (count, path) share a rank. Sorting permutes
-     * it together with $results, so it stays valid across sorts; null = rebuild
+     * it together with $results, so it stays valid across sorts; empty = rebuild
      * lazily. Derived data: never serialized.
      *
-     * @var array<int, int>|null
+     * @var array<int, int>
      */
-    private ?array $pathRanks = null;
+    private array $pathRanks = [];
+
+    /**
+     * The walks using each edge, for updateTotalWeightForEdges(). The inner keys
+     * number the walks, so merging several entries keeps every walk once. It
+     * holds the Walk objects, not their positions, so sorting does not affect it;
+     * empty = rebuild lazily. Derived data: never serialized.
+     *
+     * @var array<string, array<int, Walk>>
+     */
+    private array $walksByEdge = [];
+
+    /**
+     * updateTotalWeightForEdges() reads all edge weights at once when
+     * (affected walks * this) reaches the edge count of the graph; below that it
+     * looks up only the edges it needs. Roughly the measured break-even for
+     * walks of 3 edges; it affects speed only, never the result.
+     */
+    private const FULL_READ_FACTOR = 7;
 
     const TRAVERSE_TYPE = Walk::class;
 
@@ -427,10 +445,7 @@ class WalkFindingAlgorithm
      */
     public function calculateTotalWeight(): void
     {
-        $weights = [];
-        foreach ($this->graph->getEdges() as $edgeId => $edge) {
-            $weights[$edgeId] = $edge->getWeight();
-        }
+        $weights = $this->readAllWeights();
 
         $totals = [];
         foreach ($this->results as $key => $walk) {
@@ -440,6 +455,127 @@ class WalkFindingAlgorithm
         $this->resultsSorted = false;
         $this->sortPending = true;
         $this->captureExtremes($totals);
+    }
+
+    /**
+     * Recomputes only the walks that use at least one of the given edges.
+     *
+     * Pass every edge whose weight changed since the last recalculation: the
+     * results are then the same as after calculateTotalWeight(), bit for bit.
+     * Walks that use none of the given edges are not looked at, so a change that
+     * is not passed leaves their totals stale.
+     *
+     * The sort is deferred, and the longest/shortest walk are only searched for
+     * when asked. An empty array changes nothing.
+     *
+     * @param array<string> $changedEdgeIds
+     * @return int number of walks recomputed
+     * @throws OutOfBoundsException when an id is not in the graph (no walk is changed then),
+     *                              or an affected walk uses an edge that is no longer in the graph
+     */
+    public function updateTotalWeightForEdges(array $changedEdgeIds): int
+    {
+        if ($changedEdgeIds === []) {
+            return 0;
+        }
+
+        $changed = array_flip($changedEdgeIds); // duplicates collapse into one key
+        $edges = $this->graph->getEdges();
+        $unknown = array_diff_key($changed, $edges);
+        if ($unknown !== []) {
+            throw new OutOfBoundsException('Edge [' . array_key_first($unknown) . '] does not exist in the graph.');
+        }
+
+        // with every edge given, every walk is affected: no need to merge the index
+        $affectedWalks = count($changed) === count($edges) ? $this->results : $this->walksUsing($changed);
+
+        // before the totals change, so an exception below cannot leave a stale order behind
+        $this->resultsSorted = false;
+        $this->sortPending = true;
+        $this->invalidateResultCaches();
+
+        $weights = $this->readWeightsFor($affectedWalks);
+        foreach ($affectedWalks as $walk) {
+            $walk->applyEdgeWeights($weights);
+        }
+
+        return count($affectedWalks);
+    }
+
+    /**
+     * @param array<string, mixed> $edgeIds edge ids as keys
+     * @return array<int, Walk> every walk that uses at least one of the edges, once
+     */
+    private function walksUsing(array $edgeIds): array
+    {
+        if ($this->walksByEdge === []) {
+            $this->walksByEdge = $this->buildWalksByEdge();
+        }
+
+        $walks = [];
+        foreach ($edgeIds as $edgeId => $_) {
+            $walks += $this->walksByEdge[$edgeId] ?? [];
+        }
+
+        return $walks;
+    }
+
+    /**
+     * @return array<string, array<int, Walk>> edge id => the walks using it
+     */
+    private function buildWalksByEdge(): array
+    {
+        $walksByEdge = [];
+        $walkNumber = 0;
+        foreach ($this->results as $walk) {
+            foreach ($walk->getEdges() as $edgeId) {
+                $walksByEdge[$edgeId][$walkNumber] = $walk; // a repeated edge lands on the same key
+            }
+            $walkNumber++;
+        }
+
+        return $walksByEdge;
+    }
+
+    /**
+     * Current weight of at least every edge the given walks use.
+     *
+     * For a few walks only their own edges are looked up. For many, reading the
+     * whole graph once is cheaper, as calculateTotalWeight() does.
+     *
+     * @param array<int, Walk> $walks
+     * @return array<string, float> edge id => weight
+     * @throws OutOfBoundsException when a walk uses an edge that is no longer in the graph
+     */
+    private function readWeightsFor(array $walks): array
+    {
+        if (count($walks) * self::FULL_READ_FACTOR >= $this->graph->countEdges()) {
+            return $this->readAllWeights();
+        }
+
+        $weights = [];
+        foreach ($walks as $walk) {
+            foreach ($walk->getEdges() as $edgeId) {
+                if (!isset($weights[$edgeId])) {
+                    $weights[$edgeId] = $this->graph->getEdge($edgeId)->getWeight();
+                }
+            }
+        }
+
+        return $weights;
+    }
+
+    /**
+     * @return array<string, float> edge id => weight
+     */
+    private function readAllWeights(): array
+    {
+        $weights = [];
+        foreach ($this->graph->getEdges() as $edgeId => $edge) {
+            $weights[$edgeId] = $edge->getWeight();
+        }
+
+        return $weights;
     }
 
     /**
@@ -497,7 +633,7 @@ class WalkFindingAlgorithm
     public function sortResults(): self
     {
         if ($this->results !== []) {
-            $ranks = $this->pathRanks ?? $this->buildPathRanks();
+            $ranks = $this->pathRanks === [] ? $this->buildPathRanks() : $this->pathRanks;
             $weights = [];
             $originalKeys = [];
             foreach ($this->results as $key => $walk) {
@@ -583,26 +719,26 @@ class WalkFindingAlgorithm
     }
 
     /**
-     * O(n) scan for the first/last element of the sorted order without sorting
-     * or mutating. Ties go to the later walk for "longest" and the earlier one
-     * for "shortest", matching a stable sort.
+     * O(n) scan for the first/last element of the sorted order without sorting,
+     * for a pending sort without captured extremes (after
+     * updateTotalWeightForEdges() or unserialize()). It goes through
+     * captureExtremes(), so the answer is the one calculateTotalWeight() would
+     * have captured, and it is kept for the next call.
      *
-     * Only called with a non-empty result set. The scan starts from the first
-     * walk and also compares it with itself: that yields 0, which keeps it as
-     * the best, so no special first-iteration branch is needed.
+     * Only called with a non-empty result set.
      */
     private function scanExtreme(bool $longest): Walk
     {
-        /** @var Walk $best */
-        $best = reset($this->results);
-        foreach ($this->results as $walk) {
-            $comparison = $this->compareWalks($walk, $best);
-            if ($longest ? $comparison >= 0 : $comparison < 0) {
-                $best = $walk;
-            }
+        $totals = [];
+        foreach ($this->results as $key => $walk) {
+            $totals[$key] = $walk->getTotalWeight();
         }
+        $this->captureExtremes($totals);
 
-        return $best;
+        /** @var Walk $extreme captureExtremes() sets both for a non-empty result set */
+        $extreme = $longest ? $this->cachedLongest : $this->cachedShortest;
+
+        return $extreme;
     }
 
     /**
@@ -703,12 +839,13 @@ class WalkFindingAlgorithm
     }
 
     /**
-     * The walks themselves changed (appended or replaced): the rank column no
-     * longer matches them. Reordering alone does not need this.
+     * The walks themselves changed (appended or replaced): the rank column and
+     * the edge index no longer match them. Reordering alone does not need this.
      */
-    private function invalidateRanks(): void
+    private function invalidateWalkIndexes(): void
     {
-        $this->pathRanks = null;
+        $this->pathRanks = [];
+        $this->walksByEdge = [];
     }
 
     // ------------------------------------------------------------------
@@ -858,7 +995,7 @@ class WalkFindingAlgorithm
         $this->results[] = $walk;
         $this->resultsSorted = false;
         $this->invalidateResultCaches();
-        $this->invalidateRanks();
+        $this->invalidateWalkIndexes();
     }
 
     // ------------------------------------------------------------------
@@ -866,8 +1003,8 @@ class WalkFindingAlgorithm
     //
     // The walks are written in the packed column format (see WalkResultsCodec);
     // older blobs (2.1.x and 2.2.0-dev) are still readable. The caches
-    // ($cachedLongest, $cachedShortest, $extremesValid, $pathRanks) are never
-    // written: they point into $results, and are cheap to rebuild on demand.
+    // ($cachedLongest, $cachedShortest, $extremesValid, $pathRanks, $walksByEdge)
+    // are never written: they are derived from $results and rebuilt on demand.
     // ------------------------------------------------------------------
 
     /**
@@ -927,7 +1064,7 @@ class WalkFindingAlgorithm
         $this->resultsSorted = $state['resultsSorted'];
         $this->sortPending = $state['sortPending'];
         $this->results = $state['results'];
-        $this->invalidateRanks();
+        $this->invalidateWalkIndexes();
 
         SerializationSupport::restoreExtraState($this, $extra);
 
