@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.3.0 (unreleased)
+## 2.3.0 (2026-12-22)
 
 No breaking change: existing signatures, results and the serialization format are unchanged.
 
