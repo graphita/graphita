@@ -2,6 +2,18 @@
 
 [[toc]]
 
+## Upgrading From 2.2 to 2.3 {#upgrading-from-2-2-to-2-3}
+
+*Estimated upgrade time: a minute.*
+
+Version 2.3 does not break the public API, and the serialization format is unchanged, so 2.2 and 2.3 can share cached blobs. Update your constraint and run your tests:
+
+```bash
+composer require graphita/graphita:^2.3
+```
+
+If you know which edges changed, you may want to replace `calculateTotalWeight()` with [`updateTotalWeightForEdges()`](/algorithms/walk-finding#updating-only-what-changed).
+
 ## Upgrading From 2.1 to 2.2 {#upgrading-from-2-1-to-2-2}
 
 *Estimated upgrade time: a few minutes.*

@@ -6,13 +6,31 @@
 
 Graphita follows [semantic versioning](https://semver.org). Patch releases fix bugs, minor releases add features without breaking your code, and major releases may include breaking changes. Every release is listed on the [GitHub releases page](https://github.com/graphita/graphita/releases), and the complete history lives in [`CHANGELOG.md`](https://github.com/graphita/graphita/blob/main/CHANGELOG.md).
 
+## Version 2.3
+
+Version 2.3.0 makes re-weighting much faster when only a few edges changed. It breaks nothing: existing signatures, results, and the serialization format are unchanged.
+
+::: info
+2.3.0 is the version these docs describe. If you are still on an earlier release, read the [Upgrade Guide](/guide/upgrading) first.
+:::
+
+### New: `updateTotalWeightForEdges()`
+
+```php
+public function updateTotalWeightForEdges(array $changedEdgeIds): int
+```
+
+Recomputes only the walks that use at least one of the given edges, and returns how many that were. When you pass every edge that changed, the totals, the order, and the shortest and longest walk are exactly what `calculateTotalWeight()` would give.
+
+On PHP 8.4 CLI with 746 edges and 1,118 cycles, changing four ordinary edges takes 0.005 ms instead of 0.22 ms. Changing two hub edges that appear in 746 of the cycles takes 0.16 ms. If nearly every edge changes each time, keep using `calculateTotalWeight()`. See [Updating Only What Changed](/algorithms/walk-finding#updating-only-what-changed) and [Performance](/digging-deeper/performance#update-only-what-changed).
+
+### Improved: Shortest and Longest While a Sort Is Pending
+
+After `updateTotalWeightForEdges()` or `unserialize()`, the first `getShortestResult()` or `getLongestResult()` call takes about half the time it did, and the answer is kept for the next call.
+
 ## Version 2.2
 
 Version 2.2.0 is a performance release. It makes finding, re-weighting, and caching walks and cycles much faster and smaller, and it changes no public signature and no observable result.
-
-::: info
-2.2.0 is the version these docs describe. If you are still on an earlier release, read the [Upgrade Guide](/guide/upgrading) first.
-:::
 
 ### Highlights
 
