@@ -88,10 +88,10 @@ Everything you would expect survives the round trip: the sources and destination
 
 ## Version Compatibility
 
-| Blob written by | Read by 2.2 | Read by 2.1 or earlier |
+| Blob written by | Read by 2.2 or later | Read by 2.1 or earlier |
 |---|:---:|:---:|
 | 2.1.x or earlier | Yes | Yes |
-| 2.2.0 | Yes | **No** |
+| 2.2.0 or later | Yes | **No** |
 
 Older blobs still load. Graphita recognizes the old format and converts it as it reads, so you can upgrade without flushing your cache first.
 

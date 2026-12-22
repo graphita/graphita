@@ -21,7 +21,7 @@ composer require graphita/graphita
 If you would like to pin the release line you are using, require a version constraint instead:
 
 ```bash
-composer require graphita/graphita:^2.2
+composer require graphita/graphita:^2.3
 ```
 
 Everything in the library lives under the `Graphita\Graphita` namespace and is autoloaded by Composer's PSR-4 autoloader. As soon as the package is installed, the classes are available:

@@ -63,6 +63,18 @@ echo $loops->getLongestResult()->getVertexPath(); // Depot-Harbor-Airport-Depot
 
 Searching again with `calculate()` repeats the exhaustive work and, as described in [Finding Walks & Cycles](/algorithms/walk-finding#running-an-algorithm-twice), adds duplicate results. After the first search, the walks stay valid for as long as the graph's *structure* does not change. Only weights and attributes move, so call `calculateTotalWeight()`.
 
+### Update Only What Changed
+
+When you know which edges changed, `updateTotalWeightForEdges()` skips every walk that does not use them. Measured on PHP 8.4 CLI with 746 edges and 1,118 cycles:
+
+| Changed | Walks affected | `calculateTotalWeight()` | `updateTotalWeightForEdges()` |
+|---|---:|---:|---:|
+| 4 ordinary edges | 10 | 0.22 ms | 0.005 ms |
+| 2 hub edges | 746 | 0.22 ms | 0.16 ms |
+| Every edge but 2 | 1,117 | 0.22 ms | 0.24 ms |
+
+The first call also builds an index of the walks per edge (about 0.2 ms here). If nearly every edge changes each time, use `calculateTotalWeight()`.
+
 ### Skip the Sort You Do Not Need
 
 `calculateTotalWeight()` recomputes every total but postpones sorting until you actually read the sorted order. Pick the cheapest accessor for what you want:

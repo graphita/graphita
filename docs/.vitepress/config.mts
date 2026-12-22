@@ -19,7 +19,7 @@ export default defineConfig({
       { text: 'Home', link: '/' },
       { text: 'Documentation', link: '/guide/getting-started' },
       {
-        text: 'v2.2.0',
+        text: 'v2.3.0',
         items: [
           { text: 'Release Notes', link: '/guide/release-notes' },
           { text: 'Upgrade Guide', link: '/guide/upgrading' },

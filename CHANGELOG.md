@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.0 (2026-12-22)
+
+No breaking change: existing signatures, results and the serialization format are unchanged.
+
+### Added
+- `WalkFindingAlgorithm::updateTotalWeightForEdges(array $changedEdgeIds): int` recomputes only the walks that use at least one of the given edges, and returns how many that were. When every changed edge is passed, totals, order, longest and shortest walk are bit-identical to a full `calculateTotalWeight()`. An id that is not in the graph throws `OutOfBoundsException` before any walk is changed.
+
+### Performance
+- On 746 edges and 1,118 cycles (PHP 8.4 CLI, no OPcache), `updateTotalWeightForEdges()` takes 0.005 ms for two ordinary markets (10 walks) and 0.16 ms for the hub market (746 walks), against 0.22 ms for `calculateTotalWeight()`. The first call also builds an index of the walks per edge (about 0.2 ms); the index is rebuilt after `calculate()` and `unserialize()`, and is never serialized.
+- `getLongestResult()`/`getShortestResult()` on a pending sort without captured extremes (after `updateTotalWeightForEdges()` or `unserialize()`) take about half the time, and the answer is kept for the next call.
+
 ## 2.2.2 (2026-12-18)
 
 No behaviour, signature or serialization change.
